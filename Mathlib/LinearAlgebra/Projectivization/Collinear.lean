@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Projectivization.Subspace
 
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Projectivization.Independence
 
 /-!
@@ -21,6 +22,10 @@ the uniqueness of the line through two distinct points.
   exists a submodule of dimension at most 2 containing all points in the family.
 * `Projectivization.line_unique`: Given two distinct points in projective space, there is a unique
   line (submodule of dimension 2) containing both points.
+* `Projectivization.isCollinear_triple_iff_mem_span_pair`: For `x ≠ y`, the points `x`, `y`, `z` are
+  collinear if and only if `z` is in the span of `x` and `y`.
+* `Projectivization.IsCollinear.union`: The union of two collinear sets that have at least two
+  common points is collinear.
 
 ## Tags
 
@@ -115,5 +120,41 @@ lemma line_unique {x y : ℙ K V} (hxy : x ≠ y) (p q : Submodule K V) (hp1 : M
   induction y using ind with | h w hw =>
   rw [← independent_pair_iff_ne, independent_mk_iff_LinearIndependent] at hxy
   rw [line_unique' hv hw hxy p hp1 hp2 hp3, line_unique' hv hw hxy q hq1 hq2 hq3]
+
+variable {S}
+
+@[simp]
+lemma isCollinear_span : IsCollinear (Subspace.span S : Set (ℙ K V)) ↔ IsCollinear S :=
+  ⟨isCollinear_subset _ _ (Subspace.subset_span S), fun ⟨M, hfin, hM, hSM⟩ ↦
+    ⟨M, hfin, hM, Subspace.span_le_subspace_iff.2 hSM⟩⟩
+
+lemma IsCollinear.mem_span_of_mem_of_ne (hS : IsCollinear S) {x y z : ℙ K V}
+    (hx : x ∈ S) (hy : y ∈ S) (hz : z ∈ S) (hxy : x ≠ y) : z ∈ Subspace.span {x, y} := by
+  obtain ⟨M, hfin, hM, hSM⟩ := hS
+  have hle : Subspace.span {x, y} ≤ M :=
+    Subspace.span_le_subspace_iff.2 (Set.pair_subset (hSM hx) (hSM hy))
+  have hlt : Subspace.span {x} < Subspace.span {x, y} :=
+    lt_of_le_of_ne (Subspace.span_le_span (by simp)) fun h ↦ hxy.symm <|
+      Subspace.mem_span_singleton.1 (h ▸ Subspace.subset_span _ (by simp))
+  have := Submodule.finiteDimensional_of_le (Subspace.submodule.monotone hle)
+  have hrank := Submodule.finrank_lt_finrank_of_lt (Subspace.submodule.strictMono hlt)
+  rw [Subspace.submodule_span, iSup_singleton, finrank_submodule] at hrank
+  suffices Subspace.span {x, y} = M from this ▸ hSM hz
+  exact Subspace.submodule.injective <|
+    Submodule.eq_of_le_of_finrank_le (Subspace.submodule.monotone hle) (hM.trans hrank)
+
+lemma isCollinear_triple_iff_mem_span_pair {x y z : ℙ K V} (hxy : x ≠ y) :
+    IsCollinear {x, y, z} ↔ z ∈ Subspace.span {x, y} := by
+  refine ⟨fun h ↦ h.mem_span_of_mem_of_ne (by simp) (by simp) (by simp) hxy, fun h ↦
+    isCollinear_subset _ _ ?_ (isCollinear_span.2 (isCollinear_pair x y))⟩
+  simp [Set.insert_subset_iff, h, Subspace.subset_span {x, y} _]
+
+lemma IsCollinear.union {T : Set (ℙ K V)} (hS : IsCollinear S) (hT : IsCollinear T)
+    (h : (S ∩ T).Nontrivial) : IsCollinear (S ∪ T) := by
+  obtain ⟨x, hx, y, hy, hxy⟩ := h
+  refine isCollinear_subset _ _ (Set.union_subset (fun _ hz ↦ ?_) fun _ hz ↦ ?_)
+    (isCollinear_span.2 (isCollinear_pair x y))
+  · exact hS.mem_span_of_mem_of_ne hx.1 hy.1 hz hxy
+  · exact hT.mem_span_of_mem_of_ne hx.2 hy.2 hz hxy
 
 end Projectivization

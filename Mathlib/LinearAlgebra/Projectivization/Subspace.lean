@@ -151,6 +151,17 @@ instance subspaceInhabited : Inhabited (Subspace K V) where default := ⊤
 @[simp]
 theorem span_empty : span (∅ : Set (ℙ K V)) = ⊥ := gi.gc.l_bot
 
+@[simp]
+theorem mem_span_singleton {x y : ℙ K V} : x ∈ span {y} ↔ x = y := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ subset_span _ rfl⟩
+  induction h using span_induction with
+  | of_mem _ h => exact h
+  | add v w hv hw hvw _ _ h₁ h₂ =>
+    subst h₂
+    rw [mk_eq_mk_iff'] at h₁ ⊢
+    obtain ⟨a, rfl⟩ := h₁
+    exact ⟨a + 1, by simp [add_smul]⟩
+
 /-- The span of the entire projective space is the top of the lattice of subspaces. -/
 @[simp]
 theorem span_univ : span (Set.univ : Set (ℙ K V)) = ⊤ := by
@@ -261,6 +272,13 @@ def submodule : Projectivization.Subspace K V ≃o Submodule K V where
 theorem mem_submodule_iff (s : Projectivization.Subspace K V) {v : V} (hv : v ≠ 0) :
     v ∈ submodule s ↔ Projectivization.mk K v hv ∈ s :=
   ⟨fun h => h hv, fun h _ => h⟩
+
+theorem submodule_span (S : Set (ℙ K V)) : submodule (span S) = ⨆ x ∈ S, x.submodule := by
+  refine eq_of_forall_ge_iff fun N ↦ ?_
+  rw [← OrderIso.le_symm_apply, span_le_subspace_iff, iSup₂_le_iff]
+  refine forall₂_congr fun x _ ↦ ?_
+  cases x
+  exact (Submodule.span_singleton_le_iff_mem _ _).symm
 
 @[simp]
 lemma bot_coe : ((⊥ : Subspace K V) : Set (Projectivization K V)) = ∅ :=
