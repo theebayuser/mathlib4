@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Projectivization.Subspace
 
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Projectivization.Independence
 
 /-!
@@ -133,15 +132,12 @@ lemma IsCollinear.mem_span_of_mem_of_ne (hS : IsCollinear S) {x y z : ℙ K V}
   obtain ⟨M, hfin, hM, hSM⟩ := hS
   have hle : Subspace.span {x, y} ≤ M :=
     Subspace.span_le_subspace_iff.2 (Set.pair_subset (hSM hx) (hSM hy))
-  have hlt : Subspace.span {x} < Subspace.span {x, y} :=
-    lt_of_le_of_ne (Subspace.span_le_span (by simp)) fun h ↦ hxy.symm <|
-      Subspace.mem_span_singleton.1 (h ▸ Subspace.subset_span _ (by simp))
-  have := Submodule.finiteDimensional_of_le (Subspace.submodule.monotone hle)
-  have hrank := Submodule.finrank_lt_finrank_of_lt (Subspace.submodule.strictMono hlt)
-  rw [Subspace.submodule_span, iSup_singleton, finrank_submodule] at hrank
   suffices Subspace.span {x, y} = M from this ▸ hSM hz
-  exact Subspace.submodule.injective <|
-    Submodule.eq_of_le_of_finrank_le (Subspace.submodule.monotone hle) (hM.trans hrank)
+  refine Subspace.submodule.injective <|
+    Submodule.eq_of_le_of_finrank_le (Subspace.submodule.monotone hle) (hM.trans ?_)
+  rw [Subspace.submodule_span, iSup_pair, submodule_eq, submodule_eq, ← Submodule.span_insert,
+    ← Matrix.range_cons_cons_empty _ _ ![],
+    finrank_span_eq_card (linearIndependent_pair_iff_ne.2 hxy), Fintype.card_fin]
 
 lemma isCollinear_triple_iff_mem_span_pair {x y z : ℙ K V} (hxy : x ≠ y) :
     IsCollinear {x, y, z} ↔ z ∈ Subspace.span {x, y} := by
